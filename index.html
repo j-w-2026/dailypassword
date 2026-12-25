@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>DailyPassword</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;color:#171717;background:#fff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#fff}
+.app{width:min(100%,520px);min-height:100svh;margin:auto;padding:calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 26px);display:flex;flex-direction:column}
+.brand{text-align:center}
+.shield{width:44px;height:50px;margin:0 auto 28px;display:block}
+h1{font-size:clamp(29px,7vw,38px);line-height:1.1;margin:0;font-weight:750;letter-spacing:-.8px}
+.subtitle{margin:12px 0 34px;color:#a3a3a3;font-size:16px}
+.monthbar{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;margin:0 0 23px}
+.monthname{text-align:center;color:#3478db;font-size:20px;font-weight:650}
+.nav{width:48px;height:48px;border:0;border-radius:50%;background:#f1f1f1;color:#3478db;font-size:28px;line-height:1;display:grid;place-items:center}
+.nav:active,.day:active{transform:scale(.96)}
+.weekdays,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px}
+.weekdays{margin-bottom:13px}
+.weekdays div{text-align:center;color:#999;font-size:14px;padding:0 0 2px}
+.days{grid-auto-rows:clamp(48px,12vw,70px)}
+.day{border:0;border-radius:50%;background:#f0f0f0;color:#333;font:400 18px -apple-system,BlinkMacSystemFont,sans-serif;justify-self:center;align-self:center;width:min(100%,clamp(48px,12vw,70px));aspect-ratio:1}
+.day.empty{visibility:hidden}
+.day.selected{background:#1675e8;color:white}
+.day.today:not(.selected){outline:2px solid #1675e8;outline-offset:-2px}
+.spacer{flex:1;min-height:48px}
+.output{background:#f0f0f0;border-radius:20px;text-align:center;padding:24px 12px 25px;margin-top:22px}
+.output-label{font-size:15px;color:#999;letter-spacing:.2px}
+.password{font-size:clamp(28px,7.5vw,34px);font-weight:750;letter-spacing:.4px;font-variant-numeric:tabular-nums;margin-top:14px}
+.copy{width:100%;border:0;border-radius:18px;background:#0875ed;color:#fff;font-size:19px;font-weight:650;padding:20px 14px;margin-top:22px;min-height:76px;box-shadow:0 2px 0 #005bc7}
+.copy:active{transform:scale(.99);background:#0868d3}
+@media(min-height:850px){.app{padding-top:45px}.spacer{min-height:85px}.days{grid-auto-rows:clamp(58px,7.8vw,72px)}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="brand">
+<svg class="shield" viewBox="0 0 48 54" aria-hidden="true"><path fill="#1675e8" d="M24 1 45 9v16c0 13-9 22-21 28C12 47 3 38 3 25V9z"/><path fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M16 23v-5a8 8 0 0 1 16 0v5"/><rect x="13" y="22" width="22" height="19" rx="3" fill="#fff"/><path fill="#1675e8" d="M22 29h4v7h-4z"/></svg>
+<h1>DailyPassword</h1>
+<p class="subtitle">Dein täglicher Sicherheitscode</p>
+</header>
+<section aria-label="Kalender">
+<div class="monthbar">
+<button class="nav" id="prev" aria-label="Vorheriger Monat">‹</button>
+<div class="monthname" id="monthName"></div>
+<button class="nav" id="next" aria-label="Nächster Monat">›</button>
+</div>
+<div class="weekdays"><div>MO</div><div>DI</div><div>MI</div><div>DO</div><div>FR</div><div>SA</div><div>SO</div></div>
+<div class="days" id="days"></div>
+</section>
+<div class="spacer"></div>
+<section class="output" aria-live="polite">
+<div class="output-label">DEIN TAGESPASSWORT</div>
+<div class="password" id="password">—</div>
+</section>
+<button class="copy" id="copy">▢ &nbsp; Passwort kopieren</button>
+</main>
+<script>
+"use strict";
+function dailyPasswordFromDigits(s) {
+  if (!/^\d{8}$/.test(s)) return "";
+  const d=[...s].map(Number),a=Array(10).fill(0);
+  a[0]=d[0]+d[1]*6+8;
+  a[1]=d[0]+d[1]*2+1;
+  a[2]=d[0]+d[1]*3+d[3]+3;
+  a[3]=d[1]+d[3]*2+4+a[0]*2;
+  a[4]=d[0]*d[1]+d[7]+d[1]+5+a[0];
+  a[5]=d[1]*d[2]+d[0]*2+d[1]+2+a[0];
+  a[6]=d[0]+d[1]*d[1]*3+d[3]*2+a[0];
+  a[7]=d[0]+d[1]*d[1]+7;
+  a[8]=d[0]*d[1]+d[7]+2;
+  a[9]=d[1]+d[2]*d[3]+d[1]*d[1]+1+a[1];
+  for(let i=0;i<10;i++)while(a[i]>=10)a[i]-=10;
+  if(a[0]>a[2])[a[0],a[2]]=[a[2],a[0]];else[a[5],a[2]]=[a[2],a[5]];
+  if(a[4]>a[8])[a[3],a[4]]=[a[4],a[3]];else[a[8],a[4]]=[a[4],a[8]];
+  if(a[6]>a[3])[a[3],a[6]]=[a[6],a[3]];else[a[1],a[3]]=[a[3],a[1]];
+  if(a[9]>a[7])[a[0],a[9]]=[a[9],a[0]];else[a[0],a[5]]=[a[5],a[0]];
+  return [4,2,7,3,8,5,1,9,6,0].map(i=>a[i]).join("");
+}
+const today=new Date();
+let selected=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+let viewYear=selected.getFullYear(),viewMonth=selected.getMonth();
+const monthName=document.getElementById("monthName"),daysBox=document.getElementById("days"),password=document.getElementById("password");
+const months=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+function render(){
+ monthName.textContent=months[viewMonth]+" "+viewYear;
+ daysBox.replaceChildren();
+ const first=new Date(viewYear,viewMonth,1),offset=(first.getDay()+6)%7,total=new Date(viewYear,viewMonth+1,0).getDate();
+ for(let i=0;i<offset;i++){const e=document.createElement("div");e.className="day empty";daysBox.append(e);}
+ for(let n=1;n<=total;n++){
+  const b=document.createElement("button");b.className="day";b.textContent=n;
+  if(n===selected.getDate()&&viewMonth===selected.getMonth()&&viewYear===selected.getFullYear())b.classList.add("selected");
+  if(n===today.getDate()&&viewMonth===today.getMonth()&&viewYear===today.getFullYear())b.classList.add("today");
+  b.setAttribute("aria-label",`${n}. ${months[viewMonth]} ${viewYear}`);
+  b.addEventListener("click",()=>{selected=new Date(viewYear,viewMonth,n);render();});
+  daysBox.append(b);
+ }
+ const dd=String(selected.getDate()).padStart(2,"0"),mm=String(selected.getMonth()+1).padStart(2,"0"),yyyy=String(selected.getFullYear());
+ password.textContent=dailyPasswordFromDigits(dd+mm+yyyy);
+}
+function moveMonth(delta){const d=new Date(viewYear,viewMonth+delta,1);viewYear=d.getFullYear();viewMonth=d.getMonth();render();}
+document.getElementById("prev").addEventListener("click",()=>moveMonth(-1));
+document.getElementById("next").addEventListener("click",()=>moveMonth(1));
+document.getElementById("copy").addEventListener("click",async()=>{
+ const btn=document.getElementById("copy");
+ try{await navigator.clipboard.writeText(password.textContent);btn.textContent="✓  Passwort kopiert";setTimeout(()=>btn.textContent="▢  Passwort kopieren",1800);}
+ catch{btn.textContent="Bitte Passwort manuell kopieren";}
+});
+render();
+if(dailyPasswordFromDigits("25122026")!=="8643623016")throw new Error("Original-Test fehlgeschlagen");
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {})); }
+</script>
+</body>
+</html>
